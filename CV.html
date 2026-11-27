@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>黄格 // 游戏策划作品集</title>
+  <style>
+    :root {
+      --bg-canvas:   #0f1115;
+      --bg-surface:  #181b20;
+      --bg-elevated: #1f242b;
+      --bg-media:    #0a0c0f;
+      
+      --fg-default:  #ffffff;
+      --fg-muted:    #b0b8c4;
+      --fg-faint:    #6b7585;
+      
+      --border-muted:  #2a303a;
+      --border-strong: #3b4451;
+      
+      --accent:      #18d1ff;
+      --accent-glow: rgba(24, 209, 255, 0.15);
+      --warning:     #ffd800;
+      
+      --nav-w: 280px;
+      --gap:   1.5rem;
+      --font-stack: "Inter", "Roboto Condensed", -apple-system,
+                    BlinkMacSystemFont, "Segoe UI", "Helvetica Neue",
+                    "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
+                    sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    html, body { height: 100%; }
+
+    body {
+      margin: 0;
+      background: var(--bg-canvas);
+      color: var(--fg-muted);
+      font-family: var(--font-stack);
+      font-size: 16px;
+      letter-spacing: 0.03em;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* 全屏 CRT 扫描线 */
+    body::after {
+      content: " ";
+      display: block;
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      right: 0;
+      background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.02), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.02));
+      z-index: 10000;
+      background-size: 100% 3px, 6px 100%;
+      pointer-events: none;
+      opacity: 0.6;
+    }
+
+    /* 粒子背景 */
+    #ark-particles {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: -1;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 50%, rgba(24, 209, 255, 0.08) 0%, transparent 65%);
+    }
+
+    a { color: inherit; text-decoration: none; }
+    .card { cursor: pointer; }
+    
+    a:focus-visible, button:focus-visible {
+      outline: 1px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .scope { min-height: 100vh; display: flex; }
+    section { scroll-margin-top: 2rem; }
+
+    /* 左侧导航 */
+    .rail { width: var(--nav-w); flex-shrink: 0; padding: 2.5rem 1.5rem; position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; justify-content: space-between; background: rgba(24, 27, 32, 0.7); backdrop-filter: blur(12px); border-right: 1px solid var(--border-muted); z-index: 10; }
+    .rail-brand { font-size: 0.85rem; letter-spacing: 0.2em; color: var(--fg-faint); border-bottom: 1px solid var(--border-muted); padding-bottom: 1.2rem; margin-bottom: 2rem; }
+    .rail-brand strong { display: block; color: var(--fg-default); font-size: 1.1rem; letter-spacing: 0.15em; margin-top: 0.5rem; }
+    
+    .rail nav a { position: relative; overflow: hidden; display: flex; align-items: center; gap: 1rem; padding: 0.9rem 1rem; margin-bottom: 0.25rem; color: var(--fg-muted); font-size: 0.9rem; letter-spacing: 0.12em; border-left: 3px solid transparent; transition: all 200ms ease; }
+    .rail nav a::before { content: attr(data-code); font-size: 0.8rem; color: var(--fg-faint); min-width: 1.8rem; font-weight: 600; transition: color 200ms ease; }
+    .rail nav a::after { content: ""; position: absolute; top: 0; left: -100%; width: 100%; height: 100%; background: linear-gradient(90deg, transparent, rgba(24,209,255,0.15), transparent); transition: left 400ms ease; z-index: 1; }
+    .rail nav a:hover::after { left: 100%; }
+    .rail nav a:hover, .rail nav a.active { color: var(--fg-default); background: rgba(24, 209, 255, 0.08); border-left-color: var(--accent); box-shadow: inset 0 0 20px rgba(24, 209, 255, 0.05); }
+    .rail nav a:hover::before, .rail nav a.active::before { color: var(--accent); }
+
+    .rail-foot { font-size: 0.75rem; color: var(--fg-faint); letter-spacing: 0.1em; line-height: 2; }
+    
+    .main { flex: 1; padding: 3rem 2.5rem 5rem; max-width: 1240px; position: relative; z-index: 1; }
+    
+    /* 顶部状态栏 */
+    .hud { position: relative; display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 1px solid var(--border-muted); padding-bottom: 1.5rem; margin-bottom: 2.5rem; }
+    .hud::after { content: ""; position: absolute; right: 0; bottom: 0; width: 350px; height: 60px; pointer-events: none; background-image: radial-gradient(circle, var(--accent) 1.5px, transparent 1.5px); background-size: 8px 8px; opacity: 0.2; -webkit-mask-image: linear-gradient(to left, #000 10%, transparent 90%); mask-image: linear-gradient(to left, #000 10%, transparent 90%); }
+    
+    /* Glitch 效果标题 */
+    .hud h1 { 
+      margin: 0; 
+      font-size: clamp(2rem, 4vw, 2.8rem); 
+      font-weight: 700; 
+      letter-spacing: 0.05em; 
+      line-height: 1.2; 
+      color: var(--fg-default); 
+      position: relative;
+      display: inline-block;
+    }
+    .hud h1:hover {
+      animation: glitch-skew 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94) both infinite;
+      text-shadow: 0.05em 0 0 rgba(255,0,0,0.75), -0.025em -0.05em 0 rgba(0,255,0,0.75), 0.025em 0.05em 0 rgba(0,0,255,0.75);
+    }
+    @keyframes glitch-skew {
+      0% { transform: skew(0deg); }
+      20% { transform: skew(-2deg); }
+      40% { transform: skew(2deg); }
+      60% { transform: skew(-1deg); }
+      80% { transform: skew(1deg); }
+      100% { transform: skew(0deg); }
+    }
+    
+    .hud h1 span { display: block; font-size: 0.85rem; font-weight: 500; color: var(--accent); letter-spacing: 0.3em; margin-bottom: 0.6rem; }
+    .hud-status { font-size: 0.8rem; letter-spacing: 0.15em; color: var(--fg-muted); text-align: right; line-height: 2; white-space: nowrap; }
+    .hud-status .on { color: var(--accent); font-weight: bold; }
+    .hud-status .time-tag { color: var(--warning); font-weight: 600; font-size: 0.85rem; }
+
+    /* 档案与名片双栏 */
+    .top-section {
+      display: flex;
+      gap: 2rem;
+      align-items: flex-start;
+      margin-bottom: 3rem;
+    }
+
+    /* 基础档案 ID 卡 */
+    .dossier-wrapper { flex: 1; min-width: 0; }
+    .dossier {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1.5rem 2rem;
+      margin: 0;
+      padding: 1.8rem 2rem;
+      background: rgba(24, 27, 32, 0.8);
+      border: 1px solid var(--border-strong);
+      position: relative;
+      border-radius: 4px;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.5), inset 0 0 0 1px rgba(255,255,255,0.02);
+      backdrop-filter: blur(8px);
+      height: 100%;
+    }
+    .dossier::after { content: ""; position: absolute; top: 0; right: 0; border-style: solid; border-width: 0 24px 24px 0; border-color: transparent var(--accent) transparent transparent; opacity: 0.9; }
+    .dossier dt { margin-bottom: 0.4rem; font-size: 0.75rem; letter-spacing: 0.2em; color: var(--fg-faint); }
+    .dossier dd { margin: 0; font-size: 1rem; letter-spacing: 0.05em; font-weight: 600; color: var(--fg-default); }
+    
+    .dossier dd.highlight { color: var(--accent); }
+    .dossier dd.school-highlight { font-size: 1.2rem; color: var(--fg-default); }
+    .dossier dd.school-highlight span { font-size: 0.7rem; background: var(--accent); color: #000; padding: 0.1rem 0.3rem; border-radius: 2px; margin-left: 0.4rem; vertical-align: middle; font-weight: 700; letter-spacing: 0.08em; }
+    .dossier dd.time-highlight { font-size: 1.25rem; color: var(--warning); font-weight: 700; }
+
+    /* 方舟名片（缩小限制） */
+    .featured-ark { flex: 0 0 420px; width: 420px; }
+    .ark-img-wrapper { position: relative; border: 1px solid var(--border-strong); border-radius: 4px; background: #000; overflow: hidden; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.7); }
+    .ark-img-wrapper img { width: 100%; height: auto; display: block; }
+    .ark-meta { display: flex; flex-direction: column; gap: 0.8rem; margin-top: 1rem; }
+    .ark-tags { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .ark-meta p { margin: 0; font-size: 0.8rem; line-height: 1.7; color: var(--fg-muted); }
+
+    .section-head { display: flex; align-items: baseline; gap: 1rem; margin: 3rem 0 1.5rem; }
+    .section-head::before { content: ""; width: 24px; height: 3px; background: var(--accent); flex-shrink: 0; transform: translateY(-4px); }
+    .section-head h2 { margin: 0; font-size: 1rem; font-weight: 700; letter-spacing: 0.2em; color: var(--fg-default); }
+    .section-head small { font-size: 0.8rem; color: var(--fg-faint); letter-spacing: 0.15em; }
+    
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: var(--gap); }
+    .card { 
+      position: relative; display: flex; flex-direction: column; background: var(--bg-surface); 
+      border: 1px solid var(--border-muted); border-radius: 4px; transition: all 250ms ease; overflow: hidden; 
+    }
+    
+    .card::before {
+      content: ""; position: absolute; top: -50%; left: 0; width: 100%; height: 50%;
+      background: linear-gradient(to bottom, transparent, rgba(24, 209, 255, 0.1), transparent);
+      z-index: 2; pointer-events: none; transition: top 0.6s ease;
+    }
+
+    .card:hover { border-color: var(--accent); background: var(--bg-elevated); transform: translateY(-4px); box-shadow: 0 10px 30px var(--accent-glow); }
+    .card:hover::before { top: 100%; }
+    .card::after { content: ""; position: absolute; top: 0; right: 0; border-style: solid; border-width: 0 20px 20px 0; border-color: transparent var(--accent) transparent transparent; opacity: 0.8; transition: opacity 200ms ease; z-index: 3; }
+    .card:hover::after { opacity: 1; }
+    
+    .card-media { position: relative; overflow: hidden; aspect-ratio: 16 / 10; display: flex; align-items: center; justify-content: center; background: var(--bg-media); border-bottom: 1px solid var(--border-muted); color: var(--fg-faint); font-size: 0.8rem; letter-spacing: 0.2em; z-index: 1; }
+    .card-media::before { content: ""; position: absolute; inset: 0; background-image: repeating-linear-gradient(45deg, transparent, transparent 10px, rgba(255, 255, 255, 0.02) 10px, rgba(255, 255, 255, 0.02) 11px); pointer-events: none; }
+    
+    .card-media.media-gallery { aspect-ratio: 16 / 11; background: radial-gradient(circle at center, #1a1c20 0%, #0a0c0f 100%); gap: 10px; padding: 20px; }
+    .card-media.media-gallery img { position: relative; width: 30%; height: 90%; object-fit: cover; border: 1px solid var(--border-strong); border-radius: 4px; box-shadow: 0 6px 16px rgba(0,0,0,0.8); transition: transform 250ms ease, border-color 250ms ease; z-index: 1; }
+    .card:hover .media-gallery img { transform: translateY(-6px); }
+    .card-media.media-gallery img:nth-child(2) { width: 33%; height: 100%; border-color: var(--accent); z-index: 2; }
+    
+    .card-media.contain { background: #0a0c0f; padding: 0; }
+    .card-media.contain img { position: relative; width: 100%; height: 100%; object-fit: contain; display: block; z-index: 1; }
+
+    .card-media.steam-grid { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 2px; background: #0a0c0f; padding: 2px; overflow: hidden; }
+    .card-media.steam-grid img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 250ms ease, filter 250ms ease; }
+    .card:hover .steam-grid img { transform: scale(1.03); filter: brightness(1.15); }
+    
+    .card-body { flex: 1; display: flex; flex-direction: column; padding: 1.5rem; position: relative; z-index: 3; }
+    .card-id { margin-bottom: 0.6rem; font-size: 0.75rem; color: var(--accent); letter-spacing: 0.2em; font-weight: 600; }
+    .card h3 { margin: 0 0 0.6rem; font-size: 1.25rem; font-weight: 700; letter-spacing: 0.04em; color: var(--fg-default); line-height: 1.4; }
+    .card p { flex: 1; margin: 0 0 1.2rem; font-size: 0.95rem; line-height: 1.8; color: var(--fg-muted); }
+    
+    .tags { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.2rem; }
+    .tag { padding: 0.3rem 0.6rem; font-size: 0.75rem; letter-spacing: 0.1em; font-weight: 600; color: var(--fg-muted); border: 1px solid var(--border-strong); border-radius: 2px; }
+    
+    .card-link { align-self: flex-start; display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; font-weight: 700; letter-spacing: 0.15em; color: var(--accent); border-bottom: 1px solid transparent; transition: border-color 200ms ease; }
+    .card:hover .card-link { border-bottom-color: var(--accent); }
+
+    .contact-dossier { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem 2.5rem; margin: 0; padding: 2rem; background: var(--bg-surface); border: 1px solid var(--border-muted); border-radius: 4px; backdrop-filter: blur(6px); }
+    .contact-dossier dt { margin-bottom: 0.5rem; font-size: 0.75rem; letter-spacing: 0.2em; color: var(--fg-faint); }
+    .contact-dossier dd { margin: 0; font-size: 1.05rem; letter-spacing: 0.05em; font-weight: 600; }
+    .contact-dossier dd a { color: var(--accent); border-bottom: 1px solid transparent; transition: border-color 200ms; }
+    .contact-dossier dd a:hover { border-bottom-color: var(--accent); }
+    
+    footer { display: flex; justify-content: space-between; gap: 1rem; margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--border-muted); font-size: 0.75rem; letter-spacing: 0.15em; color: var(--fg-faint); }
+
+    /* ============================================================
+       弹窗样式（重点修复了图片布局）
+       ============================================================ */
+    .modal-overlay { position: fixed; inset: 0; background: rgba(5, 5, 8, 0.9); backdrop-filter: blur(8px); z-index: 9999; display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 250ms ease; }
+    .modal-overlay.active { opacity: 1; pointer-events: auto; }
+    .modal-content { background: #14171c; border: 1px solid var(--border-strong); max-width: 900px; width: 90%; max-height: 85vh; overflow-y: auto; position: relative; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.9), inset 0 0 0 1px rgba(24, 209, 255, 0.1); transform: translateY(30px); transition: transform 250ms ease; padding: 3.5rem; border-radius: 4px; }
+    .modal-overlay.active .modal-content { transform: translateY(0); }
+    .modal-content::-webkit-scrollbar { width: 8px; }
+    .modal-content::-webkit-scrollbar-track { background: transparent; }
+    .modal-content::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 4px; }
+    .modal-close { position: absolute; top: 1.5rem; right: 1.8rem; background: none; border: none; color: var(--fg-muted); font-size: 2rem; cursor: pointer; transition: color 150ms, transform 150ms; line-height: 1; z-index: 10; }
+    .modal-close:hover { color: var(--accent); transform: scale(1.1) rotate(90deg); }
+    
+    .modal-header { margin-bottom: 2.5rem; border-bottom: 1px solid var(--border-muted); padding-bottom: 1.5rem; }
+    .modal-header h2 { margin: 0 0 0.8rem; font-size: 1.8rem; color: var(--fg-default); letter-spacing: 0.05em; }
+    .modal-header .modal-meta { font-size: 0.9rem; color: var(--accent); letter-spacing: 0.15em; font-weight: 600; }
+    
+    .modal-body h4 { color: var(--fg-default); margin: 2.5rem 0 1rem; font-size: 1.15rem; border-left: 3px solid var(--accent); padding-left: 1rem; letter-spacing: 0.05em; }
+    .modal-body p { font-size: 1rem; line-height: 1.9; color: var(--fg-muted); margin: 0 0 1.2rem; }
+    .modal-body ul { font-size: 1rem; line-height: 1.9; color: var(--fg-muted); margin: 0 0 1.5rem; padding-left: 1.5rem; }
+    .modal-body li { margin-bottom: 0.6rem; }
+    .modal-body strong, .modal-body b { color: var(--fg-default); font-weight: 600; }
+    
+    /* 弹窗内单张图片 */
+    .modal-body > img { width: 100%; border: 1px solid var(--border-muted); border-radius: 4px; margin: 1.5rem 0; display: block; }
+    
+    /* 弹窗内图片并排：限制高度，保证竖屏图完整显示 */
+    .modal-body .img-row { display: flex; gap: 1.5rem; margin: 1.5rem 0; justify-content: center; }
+    .modal-body .img-row img { 
+      width: auto; 
+      max-width: 48%;
+      height: 500px; /* 固定高度，避免竖屏图无限拉长 */
+      object-fit: contain; /* 保证图片完整显示 */
+      border: 1px solid var(--border-strong); 
+      border-radius: 4px; 
+      background: #0a0c0f;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+    }
+
+    @media (max-width: 1050px) {
+      .top-section { flex-direction: column; }
+      .featured-ark { flex: 1; width: 100%; }
+    }
+
+    @media (max-width: 900px) {
+      .scope { flex-direction: column; }
+      .rail { width: 100%; height: auto; position: static; flex-direction: row; align-items: center; gap: 1.5rem; padding: 1.5rem; border-right: none; border-bottom: 1px solid var(--border-muted); }
+      .rail-brand { flex-shrink: 0; margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
+      .rail nav { display: flex; gap: 0.5rem; overflow-x: auto; }
+      .rail nav a { padding: 0.6rem 1rem; border-left: none; border-bottom: 3px solid transparent; white-space: nowrap; }
+      .rail nav a:hover, .rail nav a.active { border-left-color: transparent; border-bottom-color: var(--accent); background: none; }
+      .rail-foot { display: none; }
+      .main { padding: 2rem 1.5rem 4rem; }
+      .hud { flex-direction: column; align-items: flex-start; gap: 1.5rem; }
+      .hud-status { text-align: left; }
+      .hud::after { width: 200px; height: 40px; }
+      .dossier { grid-template-columns: 1fr; }
+      .modal-content { padding: 2rem; width: 95%; }
+      .modal-body .img-row { flex-direction: column; align-items: center; }
+      .modal-body .img-row img { width: 100%; max-width: 100%; height: auto; max-height: 400px; }
+      .modal-header h2 { font-size: 1.5rem; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      * { transition: none !important; animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="ark-particles"></canvas>
+
+<div class="scope">
+  <aside class="rail">
+    <div>
+      <div class="rail-brand">
+        SDU GAME DESIGN ARCHIVE
+        <strong>DESIGNER FILE</strong>
+      </div>
+      <nav aria-label="主导航">
+        <a href="#about" class="active" data-code="01">DOSSIER / 档案</a>
+        <a href="#projects" data-code="02">PROJECTS / 项目</a>
+        <a href="#contact" data-code="03">CONTACT / 联络</a>
+      </nav>
+    </div>
+    <div class="rail-foot">
+      CLEARANCE LV.2<br />
+      INTERN / GAME DESIGN
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="hud">
+      <h1>
+        <span>// GAME DESIGN PORTFOLIO</span>
+        黄格 / HUANG GE
+      </h1>
+      <div class="hud-status">
+        <div><span class="on">●</span> OPEN TO INTERNSHIP</div>
+        <div>系统 / 数值 / 关卡 / 剧情</div>
+        <div class="time-tag">PC 1000h+ / 主机 500h+</div>
+        <div>2028 届 // 1–4 月上海线下</div>
+      </div>
+    </header>
+
+    <section id="about">
+      <div class="top-section">
+        <div class="dossier-wrapper">
+          <dl class="dossier">
+            <div>
+              <dt>NAME / 姓名</dt>
+              <dd>黄格 / HUANG GE</dd>
+            </div>
+            <div>
+              <dt>HOMETOWN / 籍贯</dt>
+              <dd>浙江温州</dd>
+            </div>
+            <div>
+              <dt>AFFILIATION / 院校</dt>
+              <dd class="school-highlight">
+                山东大学 <span>985 / 双一流</span>
+              </dd>
+            </div>
+            <div>
+              <dt>MAJOR / 专业</dt>
+              <dd>机器人工程</dd>
+            </div>
+            <div>
+              <dt>GRADUATION / 届别</dt>
+              <dd>2028 届</dd>
+            </div>
+            <div>
+              <dt>AVAILABILITY / 实习</dt>
+              <dd class="highlight">1–4 月 · 上海线下全职</dd>
+            </div>
+            <div>
+              <dt>TARGET / 方向</dt>
+              <dd class="highlight">系统 / 数值 / 关卡 / 剧情</dd>
+            </div>
+            <div>
+              <dt>GAME TIME / 游戏阅历</dt>
+              <dd class="time-highlight">PC 1000h+ | 主机 500h+</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="featured-ark">
+          <div class="ark-img-wrapper">
+            <img src="./images/arknights-profile.webp" alt="明日方舟个人名片" />
+          </div>
+          <div class="ark-meta">
+            <div class="ark-tags">
+              <span class="tag" style="color:var(--accent); border-color:var(--accent);">登录 1000+ 天</span>
+              <span class="tag">全图鉴 305 干员</span>
+              <span class="tag">Act III 全通</span>
+            </div>
+            <p>《明日方舟》开服级别深度玩家，2019-11-18 入职（注册7年），历年活动徽章全收集。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="projects">
+      <div class="section-head">
+        <h2>PROJECT ARCHIVE</h2>
+        <small>点击卡片查看详细拆解 / 按时间倒序</small>
+      </div>
+
+      <div class="grid">
+        <article class="card" data-project="p1">
+          <div class="card-media media-gallery">
+            <img src="./images/game-3.webp" alt="选择搜查位置界面" />
+            <img src="./images/game-1.webp" alt="一周工作总结界面" />
+            <img src="./images/game-2.webp" alt="搜查弹窗界面" />
+          </div>
+          <div class="card-body">
+            <div class="card-id">FILE-001 // 2026</div>
+            <h3>「查手机」互动叙事小游戏</h3>
+            <p>用 Coze 辅助开发的模拟经营 + 概率抽卡解谜。我负责设计体力/绩效/校风的数值循环，将线索拆进不同搜查位置的概率池中，用称号与事件包装让枯燥的数值变得有趣。</p>
+            <div class="tags">
+              <span class="tag">Coze</span>
+              <span class="tag">数值循环</span>
+              <span class="tag">概率设计</span>
+            </div>
+            <div class="card-link">OPEN DOSSIER →</div>
+          </div>
+        </article>
+
+        <article class="card" data-project="p2">
+          <div class="card-media contain">
+            <img src="./images/cert-1.webp" alt="东北亚学院2024年寒假社会实践院级三等奖证书" />
+          </div>
+          <div class="card-body">
+            <div class="card-id">FILE-002 // 2024</div>
+            <h3>寒假社会实践 · 校园小程序开发</h3>
+            <p>负责需求分析、功能设计与文档撰写，辅助开发完成小程序。在 2024 年寒假社会实践中表现优秀，输出需求文档与测试记录，获得院级三等奖。</p>
+            <div class="tags">
+              <span class="tag">需求分析</span>
+              <span class="tag">功能设计</span>
+              <span class="tag">社会实践</span>
+            </div>
+            <div class="card-link">OPEN DOSSIER →</div>
+          </div>
+        </article>
+
+        <article class="card" data-project="p3">
+          <div class="card-media contain">
+            <img src="./images/cert-2.webp" alt="山东大学第二届新生杯创业计划竞赛优胜奖证书" />
+          </div>
+          <div class="card-body">
+            <div class="card-id">FILE-003 // 2024</div>
+            <h3>新生杯创业计划竞赛 · 温环护老</h3>
+            <p>担任队长，负责竞品拆解、用户调研与商业计划书撰写。统筹团队完成答辩 PPT，项目获山东大学第二届“新生杯”优胜奖。</p>
+            <div class="tags">
+              <span class="tag">竞品分析</span>
+              <span class="tag">用户调研</span>
+              <span class="tag">商业计划书</span>
+            </div>
+            <div class="card-link">OPEN DOSSIER →</div>
+          </div>
+        </article>
+
+        <article class="card" data-project="p4">
+          <div class="card-media contain">
+            <img src="./images/cert-3.webp" alt="青苗计划大学生创业计划大赛三等奖证书" />
+          </div>
+          <div class="card-body">
+            <div class="card-id">FILE-004 // 2023</div>
+            <h3>青苗计划双创训练营 · 溯光平台</h3>
+            <p>参与“溯光透明供应链平台”项目（信息技术赛道），负责美工模块与跨专业协作。团队在第三届“青苗计划”双创训练营结业考核中获三等奖。</p>
+            <div class="tags">
+              <span class="tag">跨专业协作</span>
+              <span class="tag">美工设计</span>
+              <span class="tag">项目推进</span>
+            </div>
+            <div class="card-link">OPEN DOSSIER →</div>
+          </div>
+        </article>
+
+        <article class="card" data-project="p5">
+          <div class="card-media steam-grid">
+            <img src="./images/steam-1.webp" alt="星露谷物语与苏丹的游戏时长" />
+            <img src="./images/steam-2.webp" alt="开罗游戏全成就" />
+            <img src="./images/steam-3.webp" alt="弹丸论破等游戏时长" />
+            <img src="./images/steam-4.webp" alt="更多开罗游戏成就" />
+          </div>
+          <div class="card-body">
+            <div class="card-id">FILE-005 // ONGOING</div>
+            <h3>模拟经营品类拆解 · 累计 1000h+</h3>
+            <p>极度偏好策略与模拟经营类。开罗系列 400h+（10+ 全成就）、星露谷物语 250h+、苏丹的游戏 200h+、深空当铺 100h+。习惯从玩家体验反推设计意图，输出多篇攻略。</p>
+            <div class="tags">
+              <span class="tag" style="color:var(--warning); border-color:var(--warning);">PC 1000h+</span>
+              <span class="tag">开罗 400h+</span>
+              <span class="tag">全成就 10+</span>
+            </div>
+            <div class="card-link">OPEN DOSSIER →</div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section id="contact">
+      <div class="section-head">
+        <h2>CONTACT CHANNEL</h2>
+        <small>联络通道</small>
+      </div>
+      <dl class="contact-dossier">
+        <div>
+          <dt>PHONE / 电话</dt>
+          <dd><a href="tel:18357829325">183 5782 9325</a></dd>
+        </div>
+        <div>
+          <dt>EMAIL / 邮箱</dt>
+          <dd><a href="mailto:1211221310@qq.com">1211221310@qq.com</a></dd>
+        </div>
+        <div>
+          <dt>PORTFOLIO / 作品</dt>
+          <dd><a href="#" target="_blank" rel="noopener">「查手机」小游戏</a></dd>
+        </div>
+      </dl>
+    </section>
+
+    <footer>
+      <span>HUANG GE // GAME DESIGN // SDU</span>
+      <span>NO GAME ASSETS USED</span>
+    </footer>
+  </main>
+</div>
+
+<div class="modal-overlay" id="projectModal">
+  <div class="modal-content">
+    <button class="modal-close" id="closeModal">×</button>
+    <div id="modalDynamicContent"></div>
+  </div>
+</div>
+
+<script>
+  // --- 1. 导航高亮 ---
+  (function () {
+    var links = Array.prototype.slice.call(document.querySelectorAll('.rail nav a'));
+    var sections = links.map(function (a) { return document.querySelector(a.getAttribute('href')); }).filter(Boolean);
+    if (!sections.length) return;
+
+    function updateActive() {
+      var scrollY = window.scrollY;
+      var maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+      if (scrollY >= maxScroll - 4) {
+        var last = sections[sections.length - 1];
+        links.forEach(function (a) { a.classList.toggle('active', a.getAttribute('href') === '#' + last.id); });
+        return;
+      }
+      var marker = scrollY + window.innerHeight * 0.3;
+      var current = sections[0];
+      sections.forEach(function (s) {
+        var top = s.getBoundingClientRect().top + scrollY;
+        if (top <= marker) current = s;
+      });
+      links.forEach(function (a) { a.classList.toggle('active', a.getAttribute('href') === '#' + current.id); });
+    }
+    window.addEventListener('scroll', updateActive, { passive: true });
+    window.addEventListener('resize', updateActive);
+    updateActive();
+  })();
+
+  // --- 2. 弹窗控制 ---
+  (function() {
+    const projects = {
+      p1: {
+        title: "「查手机」互动叙事小游戏",
+        meta: "FILE-001 // 2026 // 个人项目",
+        content: `
+          <div class="modal-body">
+            <h4>项目概述</h4>
+            <p>本项目是一款以“班主任查手机”为题材的互动叙事解谜小游戏。玩家需要在一周内通过消耗体力搜查班级各处，获取业绩，同时要平衡“校风”数值。我使用 Coze 辅助完成了核心逻辑搭建与文本撰写。</p>
+            
+            <h4>核心设计亮点</h4>
+            <ul>
+              <li><b>数值循环</b>：体力（上限15）、绩效（目标）、校风（底线）三者互相牵制。耗费高体力搜出的东西可能导致校风下降，逼迫玩家在“保绩效”和“保校风”之间做权衡。</li>
+              <li><b>概率池设计</b>：不同搜查位置（桌洞、书包、垃圾桶）有不同的概率与收益期望。例如垃圾桶不易搜（基础概率低），但一旦搜出，绩效和校风收益极高；讲台和黑板后概率高但期望低。</li>
+              <li><b>叙事包装</b>：用“灵机一动”、“铁血教头”等称号系统，将纯数值的结算转化为具有戏剧冲突的剧情事件。</li>
+            </ul>
+
+            <h4>关键界面拆解</h4>
+            <div class="img-row">
+              <!-- 这里对应你发的图3 和 图5 -->
+              <img src="./images/game-3.webp" alt="搜查位置选择">
+              <img src="./images/game-5.webp" alt="行动选择">
+            </div>
+            <p>玩家在有限体力下，需要在“查手机”（消耗2体力，收益高但风险高）、“开年级大会”（消耗3体力，概率-20%）和“休息”（恢复4体力）之间做策略选择，形成类似 Roguelike 的资源管理体验。</p>
+
+            <div class="img-row">
+              <!-- 这里对应你发的图1 和 图2 -->
+              <img src="./images/game-1.webp" alt="结算界面">
+              <img src="./images/game-2.webp" alt="查口袋弹窗">
+            </div>
+            <p>通过结算界面的评语（如“杀敌一千，自损八百”），让玩家反思本周的搜查策略，增强策略带来的乐趣。</p>
+          </div>
+        `
+      },
+      p2: {
+        title: "寒假社会实践 · 校园小程序开发",
+        meta: "FILE-002 // 2024 // 团队项目（需求/测试）",
+        content: `
+          <div class="modal-body">
+            <h4>我的职责</h4>
+            <p>在这个小程序开发项目中，我主要担任“系统策划/执行策划”的角色。负责将模糊的需求转化为开发能看懂的文档，并跟进最终的测试环节。</p>
+
+            <h4>工作产出</h4>
+            <ul>
+              <li><b>需求分析</b>：梳理了学生群体的核心痛点，确定了小程序的核心功能链路，并输出了需求文档。</li>
+              <li><b>功能设计</b>：绘制了关键页面的交互流程图，用 Axure/Figma 输出了线框图，降低了与开发沟通的成本。</li>
+              <li><b>测试与推进</b>：编写了详细的测试用例，跟进 Bug 修复，输出测试记录。最终项目获院级三等奖。</li>
+            </ul>
+            <h4>复盘</h4>
+            <p>这是我第一次完整经历从“想法”到“落地文档”再到“测试验收”的全过程。深刻体会到了“策划文档必须可执行”这一原则，为后续做游戏策划打下了文档规范的基础。</p>
+          </div>
+        `
+      },
+      p3: {
+        title: "新生杯创业计划竞赛 · 温环护老",
+        meta: "FILE-003 // 2024 // 队长（竞品/调研/PPT）",
+        content: `
+          <div class="modal-body">
+            <h4>项目背景</h4>
+            <p>项目名称为“温环护老”——基于 PEDOT:pss 柔性热电薄膜的助老手环，属于智能硬件赛道。我作为队长，负责团队的统筹与商业逻辑的梳理。</p>
+
+            <h4>策划视角的产出</h4>
+            <ul>
+              <li><b>竞品拆解</b>：深入调研了市面上的老人健康监测手环，横向对比了价格、核心功能、用户痛点，为团队明确了“柔性材料无感佩戴”的差异化卖点。</li>
+              <li><b>用户调研</b>：设计并发放了问卷，针对老年人不敢戴、不愿戴智能设备的心理进行了分析，反向指导了产品的外观设计。</li>
+              <li><b>商业计划书与答辩</b>：统筹撰写了完整的商业计划书，并主刀答辩 PPT 的视觉与逻辑编排。最终斩获优胜奖。</li>
+            </ul>
+            <h4>能力迁移</h4>
+            <p>这段经历极大锻炼了我的<b>用户需求分析能力</b>和<b>竞品拆解能力</b>。策划做系统或玩法，本质上也是在拆解竞品、洞察玩家需求，这两者的底层逻辑是完全互通的。</p>
+          </div>
+        `
+      },
+      p4: {
+        title: "青苗计划双创训练营 · 溯光平台",
+        meta: "FILE-004 // 2023 // 团队项目（美工/协作）",
+        content: `
+          <div class="modal-body">
+            <h4>项目职责</h4>
+            <p>项目为“溯光透明供应链平台”（信息技术赛道），我主要负责美工模块与跨专业协作。</p>
+
+            <h4>工作内容</h4>
+            <ul>
+              <li><b>视觉设计</b>：负责了项目路演 PPT 的整体视觉包装与排版设计，以及部分产品原型的 UI 界面绘制。</li>
+              <li><b>跨专业沟通</b>：团队包含计算机、商科与设计背景的同学。我负责在中间协调，将技术的语言翻译为商业语言，保障项目路演顺利推进。</li>
+            </ul>
+            <h4>收获</h4>
+            <p>深刻理解了研发团队的协作模式。游戏策划需要频繁与程序、美术沟通，这段经历让我知道如何用对方能听懂的方式（或者通过直观的图文文档）去表达诉求。</p>
+          </div>
+        `
+      },
+      p5: {
+        title: "模拟经营品类深度体验与拆解",
+        meta: "FILE-005 // ONGOING // 玩家阅历",
+        content: `
+          <div class="modal-body">
+            <h4>品类偏好与积累</h4>
+            <p>我是一个重度模拟经营与 Roguelike 玩家，PC 时长 1000h+，主机 500h+。尤其热爱开罗系列（已全成就 10 款）、星露谷物语、苏丹的游戏等。我习惯在玩游戏时进行“反推拆解”。</p>
+
+            <h4>拆解案例：星露谷物语的“时间与资源”循环</h4>
+            <p>星露谷的核心乐趣其实来源于“一天的时间限制”。玩家早上 6 点起床，凌晨 2 点必须睡觉。体力（水/食物）和时间（上午/下午/晚上）是两套互相制约的资源。
+            <br>玩家必须在“种地、下矿、钓鱼、NPC 社交”中做取舍，这本质上是一种极高密度的“机会成本管理”。这种高密度的资源博弈，让原本休闲的种田过程变得非常“上头”。</p>
+
+            <h4>拆解案例：开罗系列的“数值膨胀”</h4>
+            <p>开罗游戏的套路是“简单的像素画风 + 极深的数值反馈”。比如便利店开业日记，游戏不断通过“客流量增加 -> 解锁新货架 -> 收入增加”的短频快反馈，刺激多巴胺分泌。其数值曲线通常在中期会出现陡峭的膨胀，让玩家体验到经营的爽感。</p>
+            <p>我不仅是体验，更是把这种推导过程写在文档里，转化为自己的系统设计直觉。</p>
+          </div>
+        `
+      }
+    };
+
+    const modal = document.getElementById('projectModal');
+    const content = document.getElementById('modalDynamicContent');
+    const closeBtn = document.getElementById('closeModal');
+    const cards = document.querySelectorAll('.card');
+
+    cards.forEach(card => {
+      card.addEventListener('click', function() {
+        const id = this.getAttribute('data-project');
+        const data = projects[id];
+        if (data) {
+          content.innerHTML = `
+            <div class="modal-header">
+              <div class="modal-meta">${data.meta}</div>
+              <h2>${data.title}</h2>
+            </div>
+            ${data.content}
+          `;
+          modal.classList.add('active');
+          document.body.style.overflow = 'hidden';
+          modal.querySelector('.modal-content').scrollTop = 0;
+        }
+      });
+    });
+
+    function closeModal() {
+      modal.classList.remove('active');
+      document.body.style.overflow = '';
+    }
+
+    closeBtn.addEventListener('click', closeModal);
+    modal.addEventListener('click', function(e) {
+      if (e.target === modal) closeModal();
+    });
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape' && modal.classList.contains('active')) closeModal();
+    });
+  })();
+
+  // --- 3. 强化版粒子系统 ---
+  (function() {
+    const canvas = document.getElementById('ark-particles');
+    const ctx = canvas.getContext('2d');
+    let width, height;
+    let particles = [];
+    const particleCount = window.innerWidth < 768 ? 50 : 120; 
+    const connectionDistance = 160; 
+    const mouse = { x: null, y: null, radius: 180 };
+
+    window.addEventListener('mousemove', (e) => {
+      mouse.x = e.clientX;
+      mouse.y = e.clientY;
+    });
+    window.addEventListener('mouseout', () => {
+      mouse.x = null;
+      mouse.y = null;
+    });
+
+    function resize() {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    class Particle {
+      constructor() {
+        this.reset();
+        this.x = Math.random() * width;
+        this.y = Math.random() * height;
+      }
+      
+      reset() {
+        this.x = Math.random() * width;
+        this.y = height + Math.random() * 100;
+        this.size = Math.random() * 3 + 1; 
+        this.speedY = Math.random() * 0.5 + 0.2; 
+        this.speedX = Math.random() * 0.6 - 0.3; 
+        this.alpha = Math.random() * 0.5 + 0.2; 
+        this.color = Math.random() > 0.7 ? '255, 255, 255' : '24, 209, 255';
+      }
+
+      update() {
+        this.y -= this.speedY;
+        this.x += this.speedX;
+        
+        if (mouse.x != null && mouse.y != null) {
+          let dx = mouse.x - this.x;
+          let dy = mouse.y - this.y;
+          let distance = Math.sqrt(dx * dx + dy * dy);
+          if (distance < mouse.radius) {
+            let force = (mouse.radius - distance) / mouse.radius;
+            this.x -= (dx / distance) * force * 3; 
+            this.y -= (dy / distance) * force * 3;
+          }
+        }
+
+        if (this.y < -10 || this.x < -10 || this.x > width + 10) this.reset();
+      }
+
+      draw() {
+        ctx.fillStyle = `rgba(${this.color}, ${this.alpha})`;
+        ctx.shadowBlur = 8;
+        ctx.shadowColor = `rgba(${this.color}, 0.8)`;
+        ctx.fillRect(this.x, this.y, this.size, this.size);
+        ctx.shadowBlur = 0;
+      }
+    }
+
+    for (let i = 0; i < particleCount; i++) particles.push(new Particle());
+
+    function animate() {
+      ctx.clearRect(0, 0, width, height);
+      
+      for (let i = 0; i < particles.length; i++) {
+        for (let j = i + 1; j < particles.length; j++) {
+          let dx = particles[i].x - particles[j].x;
+          let dy = particles[i].y - particles[j].y;
+          let distance = Math.sqrt(dx * dx + dy * dy);
+          
+          if (distance < connectionDistance) {
+            let opacity = 1 - (distance / connectionDistance);
+            ctx.beginPath();
+            ctx.strokeStyle = `rgba(24, 209, 255, ${opacity * 0.35})`; 
+            ctx.lineWidth = 0.8; 
+            ctx.moveTo(particles[i].x, particles[i].y);
+            ctx.lineTo(particles[j].x, particles[j].y);
+            ctx.stroke();
+          }
+        }
+      }
+
+      particles.forEach(p => {
+        p.update();
+        p.draw();
+      });
+      
+      requestAnimationFrame(animate);
+    }
+    animate();
+  })();
+</script>
+</body>
+</html>
